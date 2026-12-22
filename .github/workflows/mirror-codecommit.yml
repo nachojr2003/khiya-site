@@ -1,7 +1,18 @@
 name: Espejo a AWS CodeCommit
 
+# Solo en pushes a `main` y a mano (workflow_dispatch desde main). No en otras ramas ni en tags.
+# POR QUÉ:
+# - Costo (2026-11-27): corría en cada push a cualquier rama y era el 47% de los minutos de
+#   GitHub Actions; ayudó a agotar el plan el 22-nov-2026 y tumbó todo el CI.
+# - Seguridad (2026-12-22, auditoría de Clinia #20): el rol de AWS se obtenía desde cualquier
+#   rama o tag, así que quien pudiera empujar una rama podía editar este workflow y reescribir
+#   la copia de CodeCommit. Ahora la política del rol `github-codecommit-mirror` solo acepta
+#   `ref:refs/heads/main`: desde otra rama o un tag, AWS niega el rol.
+# No se pierde nada: el paso de abajo hace `git clone --mirror`, así que cada corrida copia
+# TODAS las ramas y tags; las ramas de trabajo quedan espejadas en el siguiente push a `main`.
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
